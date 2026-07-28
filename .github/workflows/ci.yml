@@ -49,7 +49,7 @@ jobs:
           files: ./coverage/lcov.info
           flags: unittests
           name: node-20
-          fail_ci_if_error: true
+          fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
   compatibility:
