@@ -329,6 +329,12 @@ export interface WorkspaceVizPatternConfig {
    * Cap on horizontal stretch (default 1.45; 1 keeps rings circular).
    * An isotropic fit is height-bound in a normal wide terminal, so the
    * tree would otherwise use barely half the columns.
+   *
+   * Whole-tree presets can never clip whatever this is set to — the
+   * stretch is bounded by the width their fit left unclaimed. The focus
+   * preset already overflows on purpose (zoomBias > 1 zooms past the
+   * whole-tree fit), so a value above ~2.5 extends that overflow
+   * sideways as well as vertically.
    */
   maxStretch?: number;
   /** Extension → color overrides (reserved). */

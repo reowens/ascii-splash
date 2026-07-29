@@ -312,4 +312,32 @@ describe('WorkspaceVizPattern 80x24 visual gate', () => {
     // A circular fit at 80x24 cannot exceed half the columns.
     expect(box.maxX - box.minX + 1).toBeLessThanOrEqual(40);
   });
+  test.each([1, 3])('whole-tree preset %i never clips, whatever maxStretch is set to', presetId => {
+    // The stretch cap is the width the height-bound fit left unclaimed,
+    // so for zoomBias === 1 it can fill the pane but never overrun it.
+    // (The focus preset is excluded on purpose: zoomBias > 1 zooms past
+    // the whole-tree fit, so it already overflows by design.)
+    expect(WorkspaceVizPattern.getPreset(presetId)!.config.zoomBias).toBe(1);
+
+    for (const maxStretch of [1, 1.45, 3, 8]) {
+      for (const [width, height] of [
+        [80, 24],
+        [40, 12],
+        [200, 60],
+      ]) {
+        const pattern = new WorkspaceVizPattern(
+          fixtureModel(),
+          createMockTheme(),
+          new Mulberry32(7),
+          { ...WorkspaceVizPattern.getPreset(presetId)!.config, maxStretch }
+        );
+        const box = sceneBounds(renderFrames(pattern, width, height), width, height);
+        const where = `preset ${presetId} @ ${width}x${height} stretch ${maxStretch}`;
+        expect(`${where}: minX ${box.minX}`).toBe(`${where}: minX ${Math.max(box.minX, 1)}`);
+        expect(`${where}: maxX ${box.maxX}`).toBe(
+          `${where}: maxX ${Math.min(box.maxX, width - 2)}`
+        );
+      }
+    }
+  });
 });

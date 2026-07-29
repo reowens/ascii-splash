@@ -342,6 +342,12 @@ describe('SymbolRenderer', () => {
       // workload. CI hardware variance pushes the limit up to 200ms. The point
       // is to catch order-of-magnitude regressions (e.g. quadratic blow-up),
       // not to assert a tight perf SLO.
+      //
+      // Timed as the BEST of several runs, not a single one. Jest runs suites
+      // in parallel, so any one run can be descheduled mid-measurement: under
+      // load a single sample was measured at 222ms against this 200ms limit —
+      // a false failure — while the best of five peaked at 47ms. A real
+      // algorithmic regression slows every run, so it still trips the bound.
       const W = 80;
       const H = 24;
       const imgW = W * 8;
@@ -360,12 +366,15 @@ describe('SymbolRenderer', () => {
         }
       }
 
-      const buffer = createMockBuffer(W, H);
-      const start = Date.now();
-      renderSymbol(buffer, pixels, imgW, imgH, { tagMask: TAG_ALL });
-      const elapsed = Date.now() - start;
+      let fastest = Infinity;
+      for (let run = 0; run < 5; run++) {
+        const buffer = createMockBuffer(W, H);
+        const start = Date.now();
+        renderSymbol(buffer, pixels, imgW, imgH, { tagMask: TAG_ALL });
+        fastest = Math.min(fastest, Date.now() - start);
+      }
 
-      expect(elapsed).toBeLessThan(200);
+      expect(fastest).toBeLessThan(200);
     });
   });
 });
