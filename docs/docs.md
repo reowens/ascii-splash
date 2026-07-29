@@ -23,7 +23,7 @@
 
 ## Archived
 
-Archived docs are indexed by the CLI/JSON output. Showing 0 recent or high-signal highlights out of 7 archived docs:
+Archived docs are indexed by the CLI/JSON output. Showing 0 recent or high-signal highlights out of 8 archived docs:
 
 | Doc | Status Snapshot |
 | --- | --------------- |
