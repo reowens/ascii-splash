@@ -16,6 +16,8 @@ export interface CameraTarget {
   x: number;
   y: number;
   zoom: number;
+  /** Optional horizontal stretch; omitted leaves the current value. */
+  stretch?: number;
 }
 
 /** Approximate cell height / width ratio in common terminal fonts. */
@@ -27,6 +29,12 @@ export class Camera {
   y = 0;
   /** Rows per world unit (columns per world unit = zoom × CELL_ASPECT). */
   zoom = 1;
+  /**
+   * Extra horizontal scale on top of CELL_ASPECT. 1 keeps world space
+   * isotropic (rings render as circles); >1 widens the scene into an
+   * ellipse to use a wide pane the height-bound fit would leave empty.
+   */
+  stretch = 1;
   /** False until the first snapTo — lets views skip the initial swoop. */
   initialized = false;
 
@@ -41,6 +49,7 @@ export class Camera {
     this.x += (target.x - this.x) * k;
     this.y += (target.y - this.y) * k;
     this.zoom += (target.zoom - this.zoom) * k;
+    if (target.stretch !== undefined) this.stretch += (target.stretch - this.stretch) * k;
   }
 
   /** Jump instantly (initial placement; avoids a swoop-in on frame one). */
@@ -48,6 +57,7 @@ export class Camera {
     this.x = target.x;
     this.y = target.y;
     this.zoom = target.zoom;
+    if (target.stretch !== undefined) this.stretch = target.stretch;
     this.initialized = true;
   }
 
@@ -58,7 +68,7 @@ export class Camera {
     size: { width: number; height: number }
   ): { x: number; y: number } {
     return {
-      x: size.width / 2 + (wx - this.x) * this.zoom * CELL_ASPECT,
+      x: size.width / 2 + (wx - this.x) * this.zoom * CELL_ASPECT * this.stretch,
       y: size.height / 2 + (wy - this.y) * this.zoom,
     };
   }
@@ -70,7 +80,7 @@ export class Camera {
     size: { width: number; height: number }
   ): { x: number; y: number } {
     return {
-      x: this.x + (sx - size.width / 2) / (this.zoom * CELL_ASPECT),
+      x: this.x + (sx - size.width / 2) / (this.zoom * CELL_ASPECT * this.stretch),
       y: this.y + (sy - size.height / 2) / this.zoom,
     };
   }

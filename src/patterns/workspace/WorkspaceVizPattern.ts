@@ -34,6 +34,12 @@ export interface WorkspaceVizConfig {
   zoomBias: number;
   /** Heat fraction (0-1) above which a node earns a label. */
   labelHeatThreshold: number;
+  /**
+   * Cap on horizontal stretch when the pane is wider than an isotropic
+   * fit needs. 1 keeps rings circular and leaves the side columns
+   * empty; higher widens the tree toward filling the pane.
+   */
+  maxStretch: number;
 }
 
 interface WorkspaceVizPreset {
@@ -113,6 +119,7 @@ export class WorkspaceVizPattern implements Pattern {
         cameraTauMs: 1200,
         zoomBias: 1.0,
         labelHeatThreshold: 0.35,
+        maxStretch: 1.45,
       },
     },
     {
@@ -126,6 +133,7 @@ export class WorkspaceVizPattern implements Pattern {
         cameraTauMs: 350,
         zoomBias: 1.6,
         labelHeatThreshold: 0.25,
+        maxStretch: 1.45,
       },
     },
     {
@@ -139,6 +147,9 @@ export class WorkspaceVizPattern implements Pattern {
         cameraTauMs: 1500,
         zoomBias: 1.0,
         labelHeatThreshold: 0.5,
+        // Stays circular on purpose: stretching inks ~50% more cells
+        // per frame, which is the opposite of what battery/SSH wants.
+        maxStretch: 1.0,
       },
     },
   ];
@@ -364,11 +375,13 @@ export class WorkspaceVizPattern implements Pattern {
     // the lean can't push the far side of the tree out of frame.
     const halfW = Math.max(maxX - tx, tx - minX, 0.001);
     const halfH = Math.max(maxY - ty, ty - minY, 0.001);
-    const target = {
-      x: tx,
-      y: ty,
-      zoom: Camera.fitBounds(halfW, halfH, size) * this.config.zoomBias,
-    };
+    // An isotropic fit in a wide pane is height-bound, so the tree can
+    // only ever use ~half the columns. Stretch horizontally toward the
+    // width the fit left on the table, capped so rings stay readable.
+    const zoom = Camera.fitBounds(halfW, halfH, size) * this.config.zoomBias;
+    const widthFit = Camera.fitBounds(halfW, 0, size) * this.config.zoomBias;
+    const stretch = clamp(widthFit / Math.max(zoom, 1e-6), 1, Math.max(1, this.config.maxStretch));
+    const target = { x: tx, y: ty, zoom, stretch };
 
     if (!camera.initialized) camera.snapTo(target);
     else camera.moveToward(target, deltaTime, this.config.cameraTauMs);

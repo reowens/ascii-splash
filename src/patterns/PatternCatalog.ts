@@ -539,6 +539,9 @@ export function buildPatternSlots(options: PatternCatalogOptions): readonly Patt
     if (workspaceConfig?.showLabels !== undefined) {
       viewConfig.showLabels = workspaceConfig.showLabels;
     }
+    if (workspaceConfig?.maxStretch !== undefined) {
+      viewConfig.maxStretch = workspaceConfig.maxStretch;
+    }
 
     slots.push(
       Object.freeze({

@@ -56,4 +56,36 @@ describe('Camera', () => {
     expect(Number.isFinite(Camera.fitBounds(0, 0, { width: 1, height: 1 }))).toBe(true);
     expect(Camera.fitBounds(0, 0, { width: 80, height: 24 })).toBeGreaterThan(0);
   });
+
+  test('stretch widens the horizontal mapping and screenToWorld inverts it', () => {
+    const camera = new Camera();
+    const size = { width: 80, height: 24 };
+    camera.snapTo({ x: 0, y: 0, zoom: 2, stretch: 1.5 });
+    expect(camera.stretch).toBe(1.5);
+
+    const screen = camera.worldToScreen(3, 4, size);
+    expect(screen.x).toBe(40 + 3 * 2 * CELL_ASPECT * 1.5);
+    expect(screen.y).toBe(12 + 4 * 2);
+    const world = camera.screenToWorld(screen.x, screen.y, size);
+    expect(world.x).toBeCloseTo(3, 10);
+    expect(world.y).toBeCloseTo(4, 10);
+  });
+
+  test('stretch defaults to 1 and is left alone by targets that omit it', () => {
+    const camera = new Camera();
+    expect(camera.stretch).toBe(1);
+    camera.snapTo({ x: 0, y: 0, zoom: 1 });
+    expect(camera.stretch).toBe(1);
+    camera.stretch = 1.4;
+    camera.moveToward({ x: 0, y: 0, zoom: 1 }, 16, 100);
+    expect(camera.stretch).toBe(1.4);
+  });
+
+  test('stretch eases toward its target like pan and zoom do', () => {
+    const camera = new Camera();
+    camera.snapTo({ x: 0, y: 0, zoom: 1, stretch: 1 });
+    camera.moveToward({ x: 0, y: 0, zoom: 1, stretch: 2 }, 100, 100);
+    expect(camera.stretch).toBeGreaterThan(1);
+    expect(camera.stretch).toBeLessThan(2);
+  });
 });

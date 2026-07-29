@@ -154,6 +154,7 @@ export const defaultConfig: ConfigSchema = {
       eventRateCap: 60,
       attributionWindowMs: 2000,
       showLabels: 'hot' as const,
+      maxStretch: 1.45,
     },
   },
 };

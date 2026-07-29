@@ -268,9 +268,48 @@ describe('WorkspaceVizPattern 80x24 visual gate', () => {
     expect(maxX).toBeGreaterThanOrEqual(0);
     // Scene ink straddles the frame center instead of sliding toward the
     // hot side; fitting a circle round the centroid used to pull it off.
-    expect(Math.abs((minX + maxX) / 2 - 39.5)).toBeLessThanOrEqual(2);
+    expect(Math.abs((minX + maxX) / 2 - 39.5)).toBeLessThanOrEqual(3);
     expect(Math.abs((minY + maxY) / 2 - 11.5)).toBeLessThanOrEqual(2);
     // ...and it still fills the pane vertically rather than hugging the middle.
     expect(maxY - minY + 1).toBeGreaterThanOrEqual(Math.floor(24 * 0.8));
+  });
+
+  test('stretches a wide pane toward its width instead of leaving it empty', () => {
+    const circular = new WorkspaceVizPattern(fixtureModel(), createMockTheme(), new Mulberry32(7), {
+      ...WorkspaceVizPattern.getPreset(1)!.config,
+      maxStretch: 1,
+    });
+    const stretched = new WorkspaceVizPattern(
+      fixtureModel(),
+      createMockTheme(),
+      new Mulberry32(7),
+      {
+        ...WorkspaceVizPattern.getPreset(1)!.config,
+      }
+    );
+
+    const circularBox = sceneBounds(renderFrames(circular, 80, 24), 80, 24);
+    const stretchedBox = sceneBounds(renderFrames(stretched, 80, 24), 80, 24);
+
+    const widthOf = (b: { minX: number; maxX: number }): number => b.maxX - b.minX + 1;
+    const heightOf = (b: { minY: number; maxY: number }): number => b.maxY - b.minY + 1;
+
+    // An isotropic fit is height-bound at this aspect, so the default
+    // preset must claim materially more columns...
+    expect(widthOf(stretchedBox)).toBeGreaterThan(widthOf(circularBox) + 6);
+    // ...without spending any rows or sliding off center.
+    expect(heightOf(stretchedBox)).toBe(heightOf(circularBox));
+    expect(Math.abs((stretchedBox.minX + stretchedBox.maxX) / 2 - 39.5)).toBeLessThanOrEqual(3);
+  });
+
+  test('the battery/SSH preset stays circular', () => {
+    expect(WorkspaceVizPattern.getPreset(1)!.config.maxStretch).toBeGreaterThan(1);
+    expect(WorkspaceVizPattern.getPreset(3)!.config.maxStretch).toBe(1);
+
+    const mono = new WorkspaceVizPattern(fixtureModel(), createMockTheme(), new Mulberry32(7));
+    mono.applyPreset(3);
+    const box = sceneBounds(renderFrames(mono, 80, 24), 80, 24);
+    // A circular fit at 80x24 cannot exceed half the columns.
+    expect(box.maxX - box.minX + 1).toBeLessThanOrEqual(40);
   });
 });

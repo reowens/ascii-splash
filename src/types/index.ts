@@ -325,6 +325,12 @@ export interface WorkspaceVizPatternConfig {
   attributionWindowMs?: number;
   /** Label policy; v1 supports 'none' | 'hot'. */
   showLabels?: 'none' | 'hot';
+  /**
+   * Cap on horizontal stretch (default 1.45; 1 keeps rings circular).
+   * An isotropic fit is height-bound in a normal wide terminal, so the
+   * tree would otherwise use barely half the columns.
+   */
+  maxStretch?: number;
   /** Extension → color overrides (reserved). */
   extColors?: Record<string, string>;
   /** Extra watcher ignore globs (Phase B). */
