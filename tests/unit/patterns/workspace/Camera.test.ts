@@ -38,4 +38,22 @@ describe('Camera', () => {
     expect(Number.isFinite(Camera.fitZoom(0, { width: 1, height: 1 }))).toBe(true);
     expect(Camera.fitZoom(2, { width: 80, height: 24 })).toBeGreaterThan(0);
   });
+
+  test('fitBounds frames a box from its half-extents on both axes', () => {
+    const size = { width: 80, height: 24 };
+    // Tall, narrow box: height is the binding constraint.
+    expect(Camera.fitBounds(1, 10, size)).toBeCloseTo((24 / 2 - 2) / 10, 6);
+    // Wide, flat box: width binds, and cell aspect halves the budget.
+    expect(Camera.fitBounds(20, 1, size)).toBeCloseTo((80 / 2 - 2) / (20 * CELL_ASPECT), 6);
+  });
+
+  test('fitZoom is the square case of fitBounds', () => {
+    const size = { width: 80, height: 24 };
+    expect(Camera.fitZoom(3, size)).toBe(Camera.fitBounds(3, 3, size));
+  });
+
+  test('fitBounds stays finite for a degenerate box and a 1x1 screen', () => {
+    expect(Number.isFinite(Camera.fitBounds(0, 0, { width: 1, height: 1 }))).toBe(true);
+    expect(Camera.fitBounds(0, 0, { width: 80, height: 24 })).toBeGreaterThan(0);
+  });
 });

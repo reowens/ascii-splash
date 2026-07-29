@@ -7,6 +7,8 @@ import { buildPatternSlots } from '../../../../src/patterns/PatternCatalog.js';
 import { createDefaultConfig } from '../../../../src/config/defaults.js';
 import { RuntimeController } from '../../../../src/engine/RuntimeController.js';
 import type { Pattern } from '../../../../src/types/index.js';
+import { readFileSync } from 'node:fs';
+import { parseWorkspaceFixture } from '../../../../src/patterns/workspace/fixture.js';
 
 function populatedModel(): WorkspaceModel {
   const model = new WorkspaceModel({ heatHalfLifeMs: 10000 });
@@ -155,5 +157,120 @@ describe('WorkspaceVizPattern Phase A', () => {
     expect(replacement).not.toBe(firstView);
     expect(model.camera).toBe(camera);
     expect(model.fileCount()).toBe(3);
+  });
+});
+
+describe('WorkspaceVizPattern 80x24 visual gate', () => {
+  /** Glyphs the scene draws: node markers plus the four edge directions. */
+  const SCENE_GLYPHS = new Set([...'◉○◆◈◇★✦•·─│╱╲']);
+  const EDGE_GLYPHS = new Set([...'─│╱╲']);
+
+  /**
+   * The gate is judged on the shipped medium fixture — the same tree
+   * `splash watch --fixture tests/fixtures/tree-medium.json` renders.
+   */
+  function fixtureModel(): WorkspaceModel {
+    const model = new WorkspaceModel({});
+    const raw = readFileSync(`${process.cwd()}/tests/fixtures/tree-medium.json`, 'utf8');
+    model.loadFixture(parseWorkspaceFixture(JSON.parse(raw)));
+    return model;
+  }
+
+  /** Every node name as a label would be drawn (truncated the same way). */
+  function labelTexts(model: WorkspaceModel): Set<string> {
+    const names = new Set<string>();
+    const walk = (node: { name: string; children?: Map<string, unknown> | undefined }): void => {
+      names.add(node.name.slice(0, 16));
+      const children = (node as { children?: Map<string, unknown> }).children;
+      if (children) {
+        for (const child of children.values()) walk(child as typeof node);
+      }
+    };
+    walk(model.getRoot() as unknown as Parameters<typeof walk>[0]);
+    return names;
+  }
+
+  function renderFrames(pattern: WorkspaceVizPattern, width: number, height: number) {
+    const buffer = createMockBuffer(width, height);
+    for (let f = 0; f < 60; f++) {
+      const t = 1000 + f * 16;
+      pattern.render(buffer, t, { width, height }, undefined, {
+        appTime: t,
+        deltaTime: 16,
+        frame: f,
+      });
+    }
+    return buffer;
+  }
+
+  /** Bounding box of scene ink only — labels excluded, they overhang. */
+  function sceneBounds(buffer: { char: string }[][], width: number, height: number) {
+    let minX = width;
+    let maxX = -1;
+    let minY = height;
+    let maxY = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!SCENE_GLYPHS.has(buffer[y][x].char)) continue;
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  test('draws edges as directed lines so a dot means only a cold file', () => {
+    const pattern = new WorkspaceVizPattern(fixtureModel(), createMockTheme(), new Mulberry32(7));
+    const chars = renderFrames(pattern, 80, 24)
+      .flat()
+      .map(cell => cell.char);
+
+    // Structure is visible, and drawn with lines rather than dots.
+    expect(chars.some(char => EDGE_GLYPHS.has(char))).toBe(true);
+    // Dots now come only from cold-file nodes, so they cannot outnumber
+    // the visible node set the way connective dots used to.
+    const dots = chars.filter(char => char === '·').length;
+    expect(dots).toBeLessThanOrEqual(pattern.getMetrics().visibleNodes);
+  });
+
+  test('labels never overlap each other or overwrite a node glyph', () => {
+    const model = fixtureModel();
+    const names = labelTexts(model);
+    const pattern = new WorkspaceVizPattern(model, createMockTheme(), new Mulberry32(7));
+    const buffer = renderFrames(pattern, 80, 24);
+
+    // Every maximal run of non-scene ink must be exactly one label. Two
+    // labels sharing a row used to splice into a run matching no name.
+    const runs: string[] = [];
+    for (const row of buffer) {
+      let run = '';
+      for (const cell of row) {
+        if (cell.char === ' ' || SCENE_GLYPHS.has(cell.char)) {
+          if (run) runs.push(run);
+          run = '';
+        } else {
+          run += cell.char;
+        }
+      }
+      if (run) runs.push(run);
+    }
+
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) expect(names).toContain(run);
+  });
+
+  test('frames the tree on center at 80x24 despite one-sided heat', () => {
+    const pattern = new WorkspaceVizPattern(fixtureModel(), createMockTheme(), new Mulberry32(7));
+    const { minX, maxX, minY, maxY } = sceneBounds(renderFrames(pattern, 80, 24), 80, 24);
+
+    expect(maxX).toBeGreaterThanOrEqual(0);
+    // Scene ink straddles the frame center instead of sliding toward the
+    // hot side; fitting a circle round the centroid used to pull it off.
+    expect(Math.abs((minX + maxX) / 2 - 39.5)).toBeLessThanOrEqual(2);
+    expect(Math.abs((minY + maxY) / 2 - 11.5)).toBeLessThanOrEqual(2);
+    // ...and it still fills the pane vertically rather than hugging the middle.
+    expect(maxY - minY + 1).toBeGreaterThanOrEqual(Math.floor(24 * 0.8));
   });
 });

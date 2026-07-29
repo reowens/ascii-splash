@@ -9,8 +9,8 @@ status: active
 
 ## Current Status
 
-- **Latest release:** v0.5.0, “Shareable Scenes” — May 11, 2026
-- **Previous release:** v0.4.0, “Photos in the Terminal” — May 10, 2026
+- **Latest release:** v0.6.0, “Solid Ground” — July 22, 2026
+- **Previous release:** v0.5.0, “Shareable Scenes” — May 11, 2026
 - **Current feature:** workspace visualization via `splash watch`
 - **Workspace Phase A:** model, radial layout, camera, fixture parser, static
   renderer, CLI fixture mode, and unit/lifecycle coverage complete

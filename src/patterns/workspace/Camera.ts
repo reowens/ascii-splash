@@ -80,9 +80,29 @@ export class Camera {
    * target inside the screen, leaving `marginCells` on every edge.
    */
   static fitZoom(radius: number, size: { width: number; height: number }, marginCells = 2): number {
-    const safeRadius = Math.max(radius, 0.001);
-    const halfH = Math.max(1, size.height / 2 - marginCells);
-    const halfW = Math.max(1, size.width / 2 - marginCells);
-    return Math.min(halfH / safeRadius, halfW / (safeRadius * CELL_ASPECT));
+    return Camera.fitBounds(radius, radius, size, marginCells);
+  }
+
+  /**
+   * Zoom that fits a world-space half-extent (measured from the camera
+   * target, not from the box center) inside the screen, leaving
+   * `marginCells` on every edge.
+   *
+   * Framing the layout's actual bounds beats fitting a circle around its
+   * outermost node: a radial tree is rarely a full disc, so the circle
+   * fit wastes rows and leaves the scene reading as off-center whenever
+   * the camera leans toward activity.
+   */
+  static fitBounds(
+    halfWidth: number,
+    halfHeight: number,
+    size: { width: number; height: number },
+    marginCells = 2
+  ): number {
+    const availH = Math.max(1, size.height / 2 - marginCells);
+    const availW = Math.max(1, size.width / 2 - marginCells);
+    const zoomH = availH / Math.max(halfHeight, 0.001);
+    const zoomW = availW / (Math.max(halfWidth, 0.001) * CELL_ASPECT);
+    return Math.min(zoomH, zoomW);
   }
 }

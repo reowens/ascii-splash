@@ -49,6 +49,25 @@ const NODE_EASE_TAU_MS = 240;
 const LOD_RECOMPUTE_MS = 500;
 /** Cap on simultaneous labels so a hot burst doesn't wallpaper the scene. */
 const MAX_LABELS = 8;
+/** Longest label drawn; longer names are truncated to this. */
+const LABEL_MAX_CHARS = 16;
+/**
+ * How far the whole-tree camera leans from the layout's bounding-box
+ * center toward the heat centroid. Framing the box keeps the tree
+ * centered; the lean is what makes the view drift toward activity.
+ */
+const HEAT_BIAS = 0.25;
+
+/**
+ * Direction glyph for an edge segment, in screen space (y grows down).
+ * Edges draw as lines rather than dots so `·` can mean exactly one
+ * thing — a cold file — instead of doubling as connective tissue.
+ */
+function edgeGlyph(dx: number, dy: number): string {
+  if (dx === 0) return '│';
+  if (dy === 0) return '─';
+  return dx * dy < 0 ? '╱' : '╲';
+}
 
 /** FNV-1a over the extension, folded to [0, 1) — stable hue position. */
 function extHue(ext: string): number {
@@ -306,11 +325,16 @@ export class WorkspaceVizPattern implements Pattern {
     const camera = this.model.camera;
     const points = this.layoutResult.points;
 
-    // Heat centroid over visible nodes; a small base weight keeps the
-    // camera anchored near the tree's center when everything is cold.
+    // One pass gathers both framings: the layout's bounding box (where
+    // the tree actually is) and the heat centroid (where the action is).
+    // A small base weight keeps the centroid meaningful when all cold.
     let wx = 0;
     let wy = 0;
     let wTotal = 0;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
     this.forEachVisible(this.visibleRoot, v => {
       const p = points.get(v.node.id);
       if (!p) return;
@@ -318,17 +342,32 @@ export class WorkspaceVizPattern implements Pattern {
       wx += p.x * w;
       wy += p.y * w;
       wTotal += w;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
     });
-    const cx = wTotal > 0 ? wx / wTotal : 0;
-    const cy = wTotal > 0 ? wy / wTotal : 0;
+    if (!Number.isFinite(minX)) return;
 
-    const fitRadius = Math.max(this.layoutResult.maxRadius, 0.5) / this.config.zoomBias;
+    const heatX = wTotal > 0 ? wx / wTotal : 0;
+    const heatY = wTotal > 0 ? wy / wTotal : 0;
+    const boxX = (minX + maxX) / 2;
+    const boxY = (minY + maxY) / 2;
+
+    // Whole-tree presets frame the box and only lean toward activity;
+    // focus presets (zoomBias > 1) ride the heat centroid outright.
+    const bias = this.config.zoomBias > 1 ? 1 : HEAT_BIAS;
+    const tx = boxX + (heatX - boxX) * bias;
+    const ty = boxY + (heatY - boxY) * bias;
+
+    // Measure the half-extents from the target, not the box center, so
+    // the lean can't push the far side of the tree out of frame.
+    const halfW = Math.max(maxX - tx, tx - minX, 0.001);
+    const halfH = Math.max(maxY - ty, ty - minY, 0.001);
     const target = {
-      // The centroid pulls the camera off-center; halve the pull so the
-      // tree never slides fully out of frame at whole-tree zoom.
-      x: cx * (this.config.zoomBias > 1 ? 1 : 0.5),
-      y: cy * (this.config.zoomBias > 1 ? 1 : 0.5),
-      zoom: Camera.fitZoom(fitRadius, size),
+      x: tx,
+      y: ty,
+      zoom: Camera.fitBounds(halfW, halfH, size) * this.config.zoomBias,
     };
 
     if (!camera.initialized) camera.snapTo(target);
@@ -383,7 +422,14 @@ export class WorkspaceVizPattern implements Pattern {
         for (let i = 1; i < line.length - 1; i++) {
           const { x, y } = line[i];
           if (x < 0 || x >= size.width || y < 0 || y >= size.height) continue;
-          buffer[y][x] = { char: '·', color: edgeColor };
+          // Slope from the neighbours, so the glyph tracks the segment's
+          // real direction rather than one quantized Bresenham step.
+          const prev = line[i - 1];
+          const next = line[i + 1];
+          buffer[y][x] = {
+            char: edgeGlyph(next.x - prev.x, next.y - prev.y),
+            color: edgeColor,
+          };
         }
         walk(child);
       }
@@ -426,22 +472,71 @@ export class WorkspaceVizPattern implements Pattern {
     size: Size,
     drawn: { visible: VisibleNode; sx: number; sy: number; heatFrac: number }[]
   ): void {
+    // Node glyphs are data and must survive; edge cells are decoration
+    // and may be written over. Seed occupancy with every drawn node, then
+    // add each label as it lands so labels can't overwrite each other.
+    const occupied = new Set<number>();
+    const key = (x: number, y: number): number => y * size.width + x;
+    for (const d of drawn) occupied.add(key(d.sx, d.sy));
+
     const candidates = drawn
       .filter(d => d.heatFrac >= this.config.labelHeatThreshold && d.visible.node.parent !== null)
-      .sort((a, b) => b.heatFrac - a.heatFrac)
+      // Path breaks heat ties so the same frame always labels the same
+      // nodes — the replay canary compares frames byte for byte.
+      .sort(
+        (a, b) =>
+          b.heatFrac - a.heatFrac ||
+          (a.visible.node.path < b.visible.node.path
+            ? -1
+            : a.visible.node.path > b.visible.node.path
+              ? 1
+              : 0)
+      )
       .slice(0, MAX_LABELS);
 
     for (const { visible, sx, sy, heatFrac } of candidates) {
-      const label = visible.node.name.slice(0, 16);
-      const startX = sx + 2;
       if (sy < 0 || sy >= size.height) continue;
+      const label = visible.node.name.slice(0, LABEL_MAX_CHARS);
+      const startX = this.placeLabel(occupied, key, size, sx, sy, label.length);
+      // Hotter labels claimed the space — cull rather than overlap.
+      if (startX === null) continue;
       const color = this.dim(this.theme.getColor(0.85), 0.35 + 0.65 * heatFrac);
       for (let i = 0; i < label.length; i++) {
-        const x = startX + i;
-        if (x < 0 || x >= size.width) break;
-        buffer[sy][x] = { char: label[i], color };
+        buffer[sy][startX + i] = { char: label[i], color };
+        occupied.add(key(startX + i, sy));
       }
+      // Claim a blank cell each side so neighbours can't butt together
+      // and read as one run-on word.
+      if (startX - 1 >= 0) occupied.add(key(startX - 1, sy));
+      if (startX + label.length < size.width) occupied.add(key(startX + label.length, sy));
     }
+  }
+
+  /**
+   * First run of `len` free cells on row `sy` for a label on the node at
+   * `sx` — to its right by preference, else to its left. Returns null
+   * when neither side is clear, which culls the label.
+   */
+  private placeLabel(
+    occupied: Set<number>,
+    key: (x: number, y: number) => number,
+    size: Size,
+    sx: number,
+    sy: number,
+    len: number
+  ): number | null {
+    for (const startX of [sx + 2, sx - 1 - len]) {
+      if (startX < 0 || startX + len > size.width) continue;
+      let clear = true;
+      for (let i = 0; i < len; i++) {
+        if (occupied.has(key(startX + i, sy))) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) return startX;
+    }
+    return null;
   }
 
   // ── node styling ───────────────────────────────────────────────────────
