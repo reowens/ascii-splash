@@ -9,7 +9,7 @@ status: reference
 > **🚧 Active: workspace visualization Phase A visual-quality gate**
 >
 > 23 procedural patterns, 138 procedural presets, 18 photo presets, seeded share
-> codes, and **2390 tests** passing with 94.56% statement coverage.
+> codes, and **2403 tests** passing with 94.79% statement coverage.
 
 Welcome to **ascii-splash** documentation. Choose your path based on your role:
 

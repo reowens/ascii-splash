@@ -14,7 +14,7 @@
 
 **ascii-splash** is a lightweight terminal ASCII animation application that displays interactive animated patterns in a terminal window. Designed for IDE workspaces as an ambient visual effect.
 
-**Key Stats** (v0.5.0 plus workspace-viz Phase A, verified July 11, 2026):
+**Key Stats** (v0.6.0 plus the workspace-viz Phase A legibility pass, verified July 29, 2026):
 
 - **23 interactive procedural patterns** with full theme support (including 5 scene-based patterns)
 - **+ optional `PhotoPattern`** (24th slot, loaded only when `--photo <path>` is supplied) with **18 photo presets** across half-block / braille / symbol render modes
@@ -22,8 +22,8 @@
 - **138 procedural presets** (6 per pattern) + 18 photo presets
 - **5 color themes** (Ocean, Matrix, Starlight, Fire, Monochrome)
 - **40+ commands** via multi-key command system
-- **2390 tests across 70 suites**; coverage: 94.56% statements, 87.24% branches,
-  94.56% functions, 95.14% lines
+- **2403 tests across 70 suites**; coverage: 94.79% statements, 87.83% branches,
+  94.77% functions, 95.32% lines
 - **Performance**: <5% CPU, ~40-50MB RAM
 - **Target**: Node.js 20+
 
@@ -140,7 +140,7 @@ splash/
 │           ├── WorkspaceVizPattern.ts # Disposable view (Pattern interface)
 │           └── fixture.ts         # Schema-versioned fixture parser (pure)
 │
-├── tests/                        # Jest test suites (2390 tests across 70 suites)
+├── tests/                        # Jest test suites (2403 tests across 70 suites)
 │   ├── unit/patterns/           # Pattern tests (23 + optional Photo)
 │   ├── unit/engine/             # Animation, timing, commands, runtime state
 │   ├── unit/ui/                 # StatusBar, ToastManager, HelpOverlay
@@ -325,16 +325,18 @@ interface Theme {
 
 ## Current Status (AI Awareness)
 
-**Released**: v0.5.0 — "Shareable Scenes" ✅ **STABLE RELEASE** (2026-05-11, tag `v0.5.0`). Seeded PRNG + 12-char Crockford base32 share codes (`splash share` / `splash play <code>` / in-app `Shift+S`). Every pattern on injected `Random` (zero `Math.random()` in `src/patterns/`), encoder/decoder with version-prefix + 13-bit FNV-1a config fingerprint, determinism suite with byte-for-byte replay canaries. Current post-cleanup baseline: 2390 tests. See [docs/planning/v0.5.0-ROADMAP.md](docs/planning/v0.5.0-ROADMAP.md).
-**Previous**: v0.4.0 — "Photos in the Terminal" (2026-05-10)
-**In progress**: workspace-viz ("`splash watch`") **Phase A — model + static render**, source and comprehensive unit/lifecycle coverage landed on `main`. The 80×24 visual-quality gate remains before Phase B live watching begins. Proposal: [docs/planning/enhancement-proposals/WORKSPACE_VIZ.md](docs/planning/enhancement-proposals/WORKSPACE_VIZ.md). Shipped so far:
+**Released**: v0.6.0 — "Solid Ground" ✅ **STABLE RELEASE** (2026-07-22, tag `v0.6.0`, npm via OIDC trusted publishing). M0–M8 remediation, `RuntimeController` as the single scene-state owner, enforced release gates, workspace-viz Phase A, legacy primitives removed.
+**Previous**: v0.5.0 — "Shareable Scenes" (2026-05-11, tag `v0.5.0`). Seeded PRNG + 12-char Crockford base32 share codes (`splash share` / `splash play <code>` / in-app `Shift+S`). Every pattern on injected `Random` (zero `Math.random()` in `src/patterns/`), encoder/decoder with version-prefix + 13-bit FNV-1a config fingerprint, determinism suite with byte-for-byte replay canaries. See [docs/planning/v0.5.0-ROADMAP.md](docs/planning/v0.5.0-ROADMAP.md).
+**Earlier**: v0.4.0 — "Photos in the Terminal" (2026-05-10)
+**In progress**: workspace-viz ("`splash watch`") **Phase A — model + static render**, source and comprehensive unit/lifecycle coverage landed on `main`, plus the 80×24 legibility pass. The gate itself — a subjective real-terminal sign-off — is the one thing still open before Phase B live watching begins. Proposal: [docs/planning/enhancement-proposals/WORKSPACE_VIZ.md](docs/planning/enhancement-proposals/WORKSPACE_VIZ.md). Shipped so far:
 
 - `src/patterns/workspace/` — `WorkspaceModel` (persistent session state: tree, lazy heat decay via decayed-counter subtree aggregates, LOD visible-tree under a hard node budget, model-time epoch), `RadialLayout` (Gource-style angular sectors, log-scaled weights, stable sibling order), `Camera` (damped pan/zoom, cell-aspect correction, lives on the model), `WorkspaceVizPattern` (disposable view: eased node glides, heat/extension-driven glyphs + theme-aware colors, hot labels, presets 1–3 radial/focus/minimal-mono), `fixture.ts` (schema-v1 pure parser).
 - Lifecycle contract honored: the model is created once in `main.ts` and survives theme rebuilds + pattern switches; `buildPatterns()` constructs a fresh view per rebuild; `reset()` clears view transients only; no `Date.now()`/`Math.random()` in the pattern.
 - CLI: `splash watch --fixture tests/fixtures/tree-medium.json` (live watching lands in Phase B). New `ConfigSchema.patterns.workspaceViz` + defaults; the slot is appended like the photo slot (absent in plain `splash`, `seeds.push(0)`, not share-code encodable).
 - Fixtures: `tests/fixtures/tree-small.json` (14 files), `tree-medium.json` (105 files, warm billing-flow working set).
+- 80×24 legibility pass (July 2026): edges draw as directed line glyphs (`─ │ ╱ ╲`) so `·` means only a cold file; the camera frames the layout bounding box with half-extents measured from the target instead of fitting a circle around a drifting heat centroid; labels are collision-aware (right then left, node glyphs reserved, cull when neither side is clear, path-ordered heat ties); `maxStretch` (default 1.45, `patterns.workspaceViz.maxStretch`) reclaims the width a height-bound isotropic fit leaves empty — 80×24 width fill 44% → 63%. Whole-tree presets cannot clip at any stretch; the focus preset already overflows by design (`zoomBias > 1`).
 
-**Next**: visual tuning at 80×24 (the kill/pivot gate), then Phase B live
+**Next**: the subjective 80×24 sign-off (the kill/pivot gate), then Phase B live
 filesystem events if accepted. After workspace-viz: deferred native graphics,
 color-mask sprite, asciinema, and GIF ideas.
 
@@ -427,8 +429,8 @@ npm run test:coverage # Coverage report
 - `tests/unit/renderer/`: Renderer, Buffer & TransitionManager tests
 - `tests/unit/ui/`: UI component tests (StatusBar, ToastManager, HelpOverlay)
 
-**Coverage**: 2390 tests; 94.56% statements, 87.24% branches, 94.56%
-functions, 95.14% lines
+**Coverage**: 2403 tests; 94.79% statements, 87.83% branches, 94.77%
+functions, 95.32% lines
 
 ---
 
@@ -523,7 +525,9 @@ functions, 95.14% lines
 
 ---
 
-**Last Updated**: July 12, 2026 (legacy experimental primitives removed;
-workspace-viz Phase A source/tests green; 2390 tests; 80×24 visual gate next.)
+**Last Updated**: July 29, 2026 (workspace-viz 80×24 legibility pass landed —
+edge glyphs, bounding-box framing, collision-aware labels, `maxStretch`;
+dependency bumps and the Codecov CI fix; 2403 tests. The subjective visual
+sign-off is the one open gate item.)
 **For**: AI Assistant navigation and project context
 **Human Readers**: Please see [README.md](README.md) instead

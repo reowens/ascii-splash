@@ -12,11 +12,11 @@ status: reference
 | Metric      | Verified value |
 | ----------- | -------------: |
 | Test suites |     70 passing |
-| Tests       |   2390 passing |
-| Statements  |         94.56% |
-| Branches    |         87.24% |
-| Functions   |         94.56% |
-| Lines       |         95.14% |
+| Tests       |   2403 passing |
+| Statements  |         94.79% |
+| Branches    |         87.83% |
+| Functions   |         94.77% |
+| Lines       |         95.32% |
 
 The configured global thresholds are 80% statements, 70% branches, 75%
 functions, and 80% lines.

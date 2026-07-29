@@ -1,11 +1,42 @@
 # Workspace Visualization — `splash watch`
 
 **Created**: July 2, 2026
-**Updated**: July 11, 2026 (Phase A implementation and automated coverage complete)
+**Updated**: July 29, 2026 (80×24 legibility pass landed; the sign-off is open)
 **Status**: **In progress — Phase A visual gate**. The model, radial layout,
 camera, static view, fixture parser, CLI fixture mode, and comprehensive
-unit/lifecycle suites are complete. The remaining Phase A decision is the 80×24
-beauty pass (the kill/pivot gate); Phase B live filesystem work has not started.
+unit/lifecycle suites are complete, as is the 80×24 legibility pass (see
+_Phase A legibility pass_ below). What remains is the sign-off itself: a
+subjective real-terminal verdict at 80×24 and 200×60. Phase B live filesystem
+work has not started.
+
+### Phase A legibility pass (July 29, 2026)
+
+Three defects made the fixture render hard to read at the gate size, all
+measured against `tests/fixtures/tree-medium.json`:
+
+1. **Edges were indistinguishable from cold files.** Both drew `·`, so 157 of
+   roughly 200 inked cells were ambiguous. Edges now draw as directed line
+   glyphs (`─ │ ╱ ╲`) taken from each Bresenham segment's neighbours; the dot
+   count fell to 44 and `·` means exactly one thing.
+2. **The tree sat off-center.** The camera fit a circle around the outermost
+   node, then panned to a halved heat centroid. It now frames the layout's
+   bounding box, with half-extents measured from the camera target so the lean
+   toward activity cannot push the far side out of frame. Scene ink centers at
+   x=38.5 against a frame center of 39.5 (was 35.0); vertical fill 75% → 83%.
+3. **Labels collided**, splicing names into runs like `bbilling.test.ts`.
+   Placement now tries right then left, reserves node glyphs while treating
+   edge cells as writable, pads each side, and culls when neither side is
+   clear. Heat ties break on path so a frame always labels the same nodes.
+
+A fourth issue surfaced during the pass and was resolved as a design decision
+rather than a defect: an isotropic fit is **height-bound at every realistic
+terminal aspect** (`CELL_ASPECT` is 2), capping width use at 33–48%. The
+`maxStretch` knob (default 1.45) reclaims that width — 80×24 goes 44% → 63%,
+other sizes gain 10–21 points — at the cost of rings becoming ellipses and
+horizontal edge share rising 35% → 47%. 1.9 would fill 81% but pushes that
+share to 52%, where the radial read breaks down. Whole-tree presets provably
+cannot clip at any stretch value (verified to 8× across three sizes); the focus
+preset already overflows by design via `zoomBias > 1`.
 
 ---
 
@@ -654,7 +685,8 @@ E is the shareable artifact, F is breadth).
 
 - [ ] `splash watch` on this repo is beautiful at 80×24 and stays legible at
       200×60 — subjective gate, signed off on real terminals (iTerm2,
-      Kitty, Terminal.app)
+      Kitty, Terminal.app). **This is the one open Phase A item.** The
+      legibility work above is done; what is missing is the human verdict.
 - [ ] CPU < 5 % during an active agent coding burst; RAM within the
       existing 40–50 MB envelope
 - [ ] Save → visible pulse ≤ 150 ms p95 (readable in the debug overlay)
@@ -666,9 +698,8 @@ E is the shareable artifact, F is breadth).
       simultaneous transition + stage flurry + file storm
 - [ ] Replay canary: fixed log + seed at recorded size ⇒ byte-identical
       frame hashes
-- [x] Zero regression: all 2514 tests at the Phase A remediation checkpoint
-      stay
-      green
+- [x] Zero regression: the suite stays green — 2403 tests across 70 suites as
+      of July 29, 2026, with workspace-viz at 97.37% statement coverage
 - [ ] Zero cost when unused: plain `splash` loads no watcher code and shows
       no extra pattern slot
 

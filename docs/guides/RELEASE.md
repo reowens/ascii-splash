@@ -29,29 +29,22 @@ No manual `npm publish` is needed.
 
 ## Prerequisites (one-time setup)
 
-### `NPM_TOKEN` GitHub repo secret
+### npm trusted publishing (no token)
 
-The CI workflow publishes to npm using a token. Create one and add it as a repo secret:
+Since v0.6.0 the release workflow authenticates to npm through **trusted
+publishing** (GitHub OIDC). There is no `NPM_TOKEN` secret — the old one was
+deleted, so do not go looking for it.
 
-1. **Create an npm Automation token**
-   - Go to <https://www.npmjs.com/> → your avatar → **Access Tokens** → **Generate New Token** → **Classic Token** → **Automation**
-   - Copy the token (starts with `npm_…`)
+What makes this work:
 
-2. **Add it to the repo secrets**
+- `release.yml` requests `id-token: write` permission;
+- the job updates npm to a version that supports trusted publishing;
+- `npm publish --access public` runs with no token in the environment, and
+  provenance is attested automatically (no `--provenance` flag needed).
 
-   ```bash
-   gh secret set NPM_TOKEN
-   # Paste the token when prompted
-   ```
-
-   Or via the GitHub UI: **Settings → Secrets and variables → Actions → New repository secret**, name `NPM_TOKEN`.
-
-3. **Verify**
-
-   ```bash
-   gh secret list
-   # Should show NPM_TOKEN
-   ```
+The one-time setup lives on npm, not in this repo: the package's settings on
+npmjs.com must list this GitHub repository and the `release.yml` workflow as a
+trusted publisher. That is already configured for `ascii-splash`.
 
 ### `gh` CLI authenticated
 
@@ -91,9 +84,9 @@ splash --version
 4. **`npm audit --omit=dev`** — block known runtime dependency advisories.
 5. **`npx tsc --noEmit`** — type check.
 6. **`npm run build`** — compile to `dist/`.
-7. **`npm test`** — full Jest suite (currently 2390 tests).
+7. **`npm test`** — full Jest suite (currently 2403 tests).
 8. **Tarball audit** — verifies only whitelisted paths (`dist/`, `examples/`, `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`) end up in the published tarball. Source-leak protection.
-9. **`npm publish --access public --provenance`** — uses `NPM_TOKEN` secret; publishes with provenance attestation.
+9. **`npm publish --access public`** — authenticates via GitHub OIDC trusted publishing; provenance is attested automatically.
 10. **Extract changelog section** for this version and create the GitHub Release with those notes.
 
 ## Continuous Integration (CI)
@@ -127,8 +120,8 @@ work is direct-to-main unless a branch or PR is explicitly requested:
 
 **Problem**: `npm publish` step fails with 401/403
 
-- **Cause**: `NPM_TOKEN` repo secret is missing, expired, or scoped incorrectly.
-- **Solution**: Generate a fresh **Automation** token at npmjs.com and `gh secret set NPM_TOKEN` again. Verify with `gh secret list`.
+- **Cause**: the trusted-publisher link on npm no longer matches the workflow — for example the repo was renamed, or the workflow filename changed.
+- **Solution**: on npmjs.com open the package's **Settings → Trusted Publisher** and confirm it names this repository and `release.yml`. Check the job still requests `id-token: write`.
 
 ### Rollback a Release
 
@@ -178,7 +171,7 @@ Note: by default, `npm publish` from the workflow uses the implicit `latest` tag
 Before creating a release:
 
 - [ ] `CHANGELOG.md` has a section for the new version (or `[Unreleased]` is converted to a dated section)
-- [ ] `NPM_TOKEN` repo secret exists (`gh secret list`)
+- [ ] npm trusted publisher for this package names this repo and `release.yml`
 - [ ] `gh auth status` is logged in (`postversion` uses `gh run watch`)
 - [ ] On `main`, working tree clean, in sync with `origin/main`
 - [ ] Run `npm version <bump>` — that's it

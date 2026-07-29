@@ -5,7 +5,7 @@ status: active
 
 # Project Status — ascii-splash
 
-**Last updated:** July 12, 2026
+**Last updated:** July 29, 2026
 
 ## Current Status
 
@@ -13,9 +13,12 @@ status: active
 - **Previous release:** v0.5.0, “Shareable Scenes” — May 11, 2026
 - **Current feature:** workspace visualization via `splash watch`
 - **Workspace Phase A:** model, radial layout, camera, fixture parser, static
-  renderer, CLI fixture mode, and unit/lifecycle coverage complete
-- **Next gate:** tune and approve the 80×24 visual result before beginning the
-  Phase B live-filesystem watcher
+  renderer, CLI fixture mode, and unit/lifecycle coverage complete; the 80×24
+  legibility pass has landed (line edge glyphs, bounding-box camera framing,
+  collision-aware labels, and a `maxStretch` fit for wide panes)
+- **Next gate:** the visual sign-off itself is still open. It is subjective by
+  design and needs a real-terminal verdict at 80×24 (and 200×60) before the
+  Phase B live-filesystem watcher starts.
 - **Repository audit:** M0–M8 remediation complete; all findings resolved
 
 ## Verified Statistics
@@ -27,16 +30,21 @@ status: active
 | Photo presets       |                18 |
 | Color themes        |                 5 |
 | Test suites         |                70 |
-| Tests               |      2390 passing |
-| Statement coverage  |            94.56% |
-| Branch coverage     |            87.24% |
-| Function coverage   |            94.56% |
-| Line coverage       |            95.14% |
+| Tests               |      2403 passing |
+| Statement coverage  |            94.79% |
+| Branch coverage     |            87.83% |
+| Function coverage   |            94.77% |
+| Line coverage       |            95.32% |
 | Runtime audit       | 0 vulnerabilities |
-| Full npm audit      | 0 vulnerabilities |
+| Full npm audit      | 23 high, dev only |
 
-Workspace-viz coverage is 94.52% statements, 84.11% branches, 96.15%
-functions, and 97.77% lines.
+Workspace-viz coverage is 97.37% statements, 90.16% branches, 98.78%
+functions, and 99.79% lines.
+
+The 23 full-audit advisories all trace to one root — `brace-expansion` DoS
+reached through `minimatch` in the ESLint and Jest trees. They are
+devDependency-only, so `npm audit --omit=dev` (the CI gate) reports zero and
+no published artifact is affected.
 
 ## Product Surface
 
@@ -91,11 +99,20 @@ on runtime advisories and audits the package tarball. Weekly Dependabot checks
 npm and GitHub Actions dependencies.
 
 The latest local verification passed build, typecheck, lint, formatting,
-2390/2390 tests, coverage, full/runtime npm audits, package dry-run, and an
-interactive pseudo-TTY smoke covering controls, resize, exit, and terminal
-restoration.
+2403/2403 tests, coverage thresholds, and the runtime npm audit. The full
+audit reports 23 devDependency-only advisories (see above), which the runtime
+gate excludes by design.
 
 ## Release History
+
+### v0.6.0 — Solid Ground
+
+- Completed the M0–M8 repository remediation pass and enforced the release
+  quality gates that were previously reported but not enforced.
+- Added `RuntimeController` as the single owner of active scene state.
+- Landed workspace-viz Phase A (`splash watch --fixture`) with full coverage.
+- Removed the unused experimental engine primitives.
+- Moved publishing to npm trusted publishing (OIDC).
 
 ### v0.5.0 — Shareable Scenes
 
