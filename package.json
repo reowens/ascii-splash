@@ -84,7 +84,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "commander": "^14.0.2",
+    "commander": "^15.0.0",
     "conf": "^15.1.0",
     "sharp": "^0.35.3",
     "simplex-noise": "^4.0.3",
