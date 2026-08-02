@@ -5,28 +5,32 @@ status: reference
 
 # Planning and Enhancement Proposals
 
-**Last updated:** July 11, 2026
+**Last updated:** August 1, 2026
 
 ## Status Overview
 
-| Item                          | Status                                                     | Updated  |
-| ----------------------------- | ---------------------------------------------------------- | -------- |
-| v0.3.0 scene-style patterns   | Released December 25, 2025                                 | Dec 2025 |
-| v0.4.0 Photos in the Terminal | Released May 10, 2026                                      | May 2026 |
-| v0.5.0 Shareable Scenes       | Released May 11, 2026                                      | Jul 2026 |
-| Repository remediation        | M0–M8 complete                                             | Jul 2026 |
-| Workspace visualization       | Phase A implementation/tests complete; visual gate pending | Jul 2026 |
-| Fireworks enhancement         | Complete                                                   | Nov 2025 |
-| README visual media           | Complete                                                   | Nov 2025 |
+| Item                          | Status                                               | Updated  |
+| ----------------------------- | ---------------------------------------------------- | -------- |
+| v0.3.0 scene-style patterns   | Released December 25, 2025                           | Dec 2025 |
+| v0.4.0 Photos in the Terminal | Released May 10, 2026                                | May 2026 |
+| v0.5.0 Shareable Scenes       | Released May 11, 2026                                | Jul 2026 |
+| Repository remediation        | M0–M8 complete                                       | Jul 2026 |
+| Workspace visualization       | Phase A feature complete; acceptance gate pending    | Aug 2026 |
+| Fireworks enhancement         | Complete                                             | Nov 2025 |
+| README visual media           | Implemented; original 2.5 MB size target was not met | Aug 2026 |
 
 ## Active Work
 
 ### [Workspace Visualization — `splash watch`](./enhancement-proposals/WORKSPACE_VIZ.md)
 
 Phase A now includes the persistent workspace model, radial layout, camera,
-fixture parser, disposable view, CLI fixture mode, and comprehensive unit and
-lifecycle coverage. The next decision is the 80×24 visual-quality gate. Phase B
-live filesystem watching must not begin until that result is accepted.
+fixture parser, disposable view, CLI fixture mode, and broad unit/lifecycle
+coverage. The next decision is the real-terminal visual-quality gate. In an
+80×24 terminal the status row leaves the pattern an 80×23 viewport; the existing
+automated legibility checks use an 80×24 pattern buffer. Phase B live filesystem
+watching must not begin until the presentation is accepted and the Phase B
+clock, event-history, normalization, startup-race, and cleanup contracts in the
+proposal are locked.
 
 Planned later phases:
 

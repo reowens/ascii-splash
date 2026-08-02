@@ -1,13 +1,14 @@
 # Workspace Visualization — `splash watch`
 
 **Created**: July 2, 2026
-**Updated**: July 29, 2026 (80×24 legibility pass landed; the sign-off is open)
-**Status**: **In progress — Phase A visual gate**. The model, radial layout,
-camera, static view, fixture parser, CLI fixture mode, and comprehensive
-unit/lifecycle suites are complete, as is the 80×24 legibility pass (see
-_Phase A legibility pass_ below). What remains is the sign-off itself: a
-subjective real-terminal verdict at 80×24 and 200×60. Phase B live filesystem
-work has not started.
+**Updated**: August 1, 2026 (plan audit and Phase B readiness notes)
+**Status**: **In progress — Phase A acceptance gate**. The model, radial layout,
+camera, static view, fixture parser, CLI fixture mode, and broad Phase A test
+coverage are complete, as is the 80×24 legibility pass (see
+_Phase A legibility pass_ below). Acceptance still requires a subjective
+real-terminal verdict. A real 80×24 terminal gives the pattern an 80×23 viewport
+because the status bar reserves one row; the automated checks currently render
+an 80×24 pattern buffer. Phase B live filesystem work has not started.
 
 ### Phase A legibility pass (July 29, 2026)
 
@@ -108,11 +109,11 @@ event stream and renders. This buys three things:
 
 ### Lifecycle: persistent model, disposable views
 
-Three engine facts (verified against `main.ts` / `AnimationEngine.ts`) shape
-this design — a naive "stateful pattern" would break on all three:
+Three runtime facts shape this design — a naive "stateful pattern" would break
+on them:
 
-1. `buildPatterns()` reconstructs **every pattern instance** on theme or
-   quality change (four call sites in `main.ts`).
+1. A theme change rebuilds the `PatternCatalog` and creates fresh pattern
+   instances. Quality changes currently adjust FPS without rebuilding patterns.
 2. `AnimationEngine.setPattern()` calls `reset()` on both the outgoing and
    incoming pattern — switching away and back must not lose the session.
 3. `Pattern.render()` receives engine time; the pattern must never read
@@ -123,10 +124,9 @@ windows — lives in a `WorkspaceModel`** created once by the watch bootstrap
 in `main.ts` and owned there, alongside the services.
 `WorkspaceVizPattern` is a **disposable view** over that model:
 
-- Constructed with `(model, theme, random)`. `buildPatterns()` rebuilds it
-  freely — a theme change makes a fresh view over the same model, following
-  the exact `photoPattern` re-attach precedent (`main.ts:620`;
-  `seeds.push(0)` — the slot is not share-code encodable).
+- Constructed with `(model, theme, random)`. `PatternCatalog` rebuilds it
+  freely — a theme change makes a fresh view over the same model. The workspace
+  slot has a stable catalog key and is explicitly not share-code encodable.
 - `reset()` clears only view transients (particles, easing offsets) — never
   the model. Cycling `n`/`b` away and back resumes the live scene intact.
 - The model absorbs events as they arrive regardless of which pattern is on
@@ -169,9 +169,9 @@ in `main.ts` and owned there, alongside the services.
 ### Event schema
 
 One schema for all sources. Phase B should feed a small workspace-specific
-`WorkspaceEventSink` owned by the watch bootstrap and append the same events as
-JSON Lines to the session log. It should not introduce a global event bus
-without a measured fan-out requirement.
+`WorkspaceEventSink` owned by the watch bootstrap. Phase E can append the same
+normalized events as JSON Lines to a session log. Phase B must not reintroduce
+the removed global event bus without a measured fan-out requirement.
 
 ```typescript
 interface WorkspaceEvent {
@@ -191,6 +191,7 @@ interface WorkspaceEvent {
     | 'run:pass'
     | 'run:fail' // test/build runs (producer lands Phase F)
     | 'actor:touch' // agent/human attribution
+    | 'system:storm' // rate-limit overflow summary
     | 'session:resize'; // terminal size change (replay fidelity)
   path?: string; // repo-relative, POSIX separators
   actor?: string; // 'human' | 'claude' | 'claude:2' | ...
@@ -203,6 +204,7 @@ interface WorkspaceEvent {
     branch?: string; // for git:branch (7-char short SHA when HEAD is detached)
     message?: string; // first line, for git:commit
     files?: number; // files in commit, for git:commit
+    count?: number; // events summarized by system:storm
     cols?: number; // for session:resize
     rows?: number; // for session:resize
   };
@@ -407,7 +409,11 @@ lands on a hole; Phase F appends 4–6:
   model keeps absorbing events (they're timestamped; decay is lazy), so
   resume shows the true current state. Transient effects for events older
   than ~2 s are skipped on resume — no backlog of stale bursts replaying.
-  `--record` keeps logging through a pause (the log records reality).
+  `--record` keeps logging through a pause (the log records reality). Phase B
+  therefore needs a workspace session clock that continues through render
+  pauses and is shared by event timestamps, heat decay, and transient aging;
+  the current pause-excluding `AnimationClock.appTime` cannot serve this role
+  unchanged.
 - **Resize** relayouts (the node budget is size-derived) and appends a
   `session:resize` event to the record log so replay can account for it.
 - **Pattern cycling** (`n`/`b`/number keys) away and back is allowed and
@@ -422,13 +428,12 @@ lands on a hole; Phase F appends 4–6:
 ## CLI & Config
 
 ```bash
-splash watch                    # visualize cwd
-splash watch ~/proj/foo         # explicit path
-splash watch --preset garden
-splash watch --record session.jsonl    # also log events for replay
-splash replay session.jsonl --speed 30x
-splash replay session.jsonl --speed 30x --export out.cast   # once asciinema export lands
-splash-notify --actor claude --file src/foo.ts              # agent hook helper
+splash watch --fixture tree.json          # Phase A, implemented
+splash watch                              # Phase B target: visualize cwd
+splash watch ~/proj/foo                   # Phase B target: explicit path
+splash watch --record session.jsonl       # Phase E target
+splash replay session.jsonl --speed 30x   # Phase E target
+splash-notify --actor claude --file src/foo.ts # Phase D target
 ```
 
 Config (`~/.splashrc.json`) — JSON-persistable, so per house convention it
@@ -442,7 +447,7 @@ lives in `src/types/index.ts` and wires into `ConfigSchema.patterns`:
       "nodeBudget": 150,
       "eventRateCap": 60,
       "attributionWindowMs": 2000,
-      "showLabels": "hot", // "none" | "hot" | "all"
+      "showLabels": "hot", // "none" | "hot"
       "extColors": { ".ts": "auto" },
       "ignore": ["*.log"],
     },
@@ -497,8 +502,10 @@ debug overlay so it's measurable, not aspirational).
 
 - chokidar delivers raw events; the normalizer coalesces before anything
   touches the render path.
-- Layout is incremental: only subtrees whose LOD state or membership changed
-  relayout; a full relayout is O(visible nodes), not O(repo).
+- Phase A currently recomputes the bounded visible layout when structure,
+  budget, or the LOD refresh interval changes. This is O(visible nodes), not
+  O(repo). Incremental subtree relayout is an optimization to add only if Phase
+  B profiling shows the bounded full relayout is insufficient.
 - Effect caps enforced by workspace-owned bounded arrays with explicit limits.
 - Hard caps: 100 k indexed files (beyond that, deepest directories collapse
   permanently and a one-time toast says so — no silent truncation),
@@ -525,9 +532,40 @@ pretty tree of a fake repo._
 
 WorkspaceWatcher service on chokidar (half-day spike confirms the choice vs
 `@parcel/watcher`), normalization pipeline, ignore rules,
-`EngineEvent.WORKSPACE`, heat + pulse/burst/grow/crumble visuals,
+bootstrap-owned `WorkspaceEventSink`, heat + pulse/burst/grow/crumble visuals,
 rate-limit storm.
 _Demo: edit files in a repo, watch it ripple._
+
+#### Phase B readiness addendum — lock before implementation
+
+A **KEEP** verdict at the Phase A gate authorizes design work, not immediate
+watcher wiring. Lock these contracts first:
+
+1. **Workspace clock** — one monotonic session clock advances through render
+   pauses, timestamps events, drives heat/transient age, and can be replaced by
+   Phase E's virtual replay clock.
+2. **Event delivery/history** — define the sink API, deterministic sequence
+   ordering, and a bounded recent-event ring so rebuilt/disposable views can
+   render recent effects while skipping stale ones.
+3. **Normalizer state machine** — specify raw-event ordering, 50 ms
+   coalescing, 100 ms rename matching, atomic-save handling, byte metadata,
+   rate-cap behavior, and `system:storm` emission precisely enough for fake-
+   clock unit tests.
+4. **Startup race** — attach the watcher, scan, buffer events during the scan,
+   seed the model, replay the buffered events, then declare readiness. Define
+   duplicate suppression and failure cleanup.
+5. **Path and ignore semantics** — cwd/default path behavior, root
+   containment, symlinks, case-insensitive filesystems, nested `.gitignore`
+   handling, built-in denies, and user-pattern precedence.
+6. **Ownership and cleanup** — watch bootstrap owns services, timers, metrics,
+   and idempotent teardown. Watcher modules and dependencies remain behind a
+   dynamic watch-mode boundary.
+7. **File-cap behavior** — define deterministic 100k-file truncation/collapse
+   metadata and the one-time user warning.
+
+Recommended implementation order after those decisions: contracts and pure
+normalizer tests; model sink/history; deterministic pattern effects; scanner
+and watcher; bootstrap/metrics/cleanup; opt-in real-filesystem smoke test.
 
 ### Phase C — Git awareness
 
@@ -646,15 +684,17 @@ E is the shareable artifact, F is breadth).
   coalescing, rate limiting, ignore rules.
 - **Pattern tests** use fixture event streams + injected `Random` + fake
   clock, asserting buffer contents — identical methodology to existing
-  pattern tests. Lifecycle tests explicitly cover: theme rebuild preserves
-  the model; `reset()` clears view transients only; pause + resume skips
-  stale transients.
+  pattern tests. Phase A covers theme rebuild persistence and model-preserving
+  `reset()`. Phase B must add pause/resume stale-transient behavior and service
+  events while the workspace view is inactive.
 - **Normalizer edge cases get their own suite**: atomic saves, rename
   pairing (paired and unpaired), coalescing, checkout-coalescing windows,
   rate-limit storms.
 - **Layout property tests**: node budget never exceeded; sibling order
-  stable across insertions; every hot node visible; no NaN positions after
-  pathological trees (depth 50, single-child chains, 10 k siblings).
+  stable across insertions; hottest paths are prioritized within the hard
+  budget; no NaN positions after pathological trees (depth 50, single-child
+  chains, 10 k siblings). Phase A covers the budget and representative finite
+  geometry; the pathological cases remain follow-up hardening.
 - **Determinism canaries** (Phase E): fixed log ⇒ byte-for-byte frame
   hashes, same as the v0.5.0 share-code suite.
 - **One integration smoke test** (opt-in, not in the default `npm test`
@@ -683,10 +723,11 @@ E is the shareable artifact, F is breadth).
 
 (house style per v0.4.0-ROADMAP §Success Criteria — done when all are true)
 
-- [ ] `splash watch` on this repo is beautiful at 80×24 and stays legible at
-      200×60 — subjective gate, signed off on real terminals (iTerm2,
-      Kitty, Terminal.app). **This is the one open Phase A item.** The
-      legibility work above is done; what is missing is the human verdict.
+- [ ] The Phase A medium fixture is beautiful in a real 80×24 terminal
+      (80×23 pattern viewport plus status row) and stays legible at 200×60 and
+      in a narrow split pane. Record the emulator/font and a KEEP/PIVOT/KILL
+      verdict. Live rendering of this repository becomes an acceptance check
+      once Phase B can scan a path.
 - [ ] CPU < 5 % during an active agent coding burst; RAM within the
       existing 40–50 MB envelope
 - [ ] Save → visible pulse ≤ 150 ms p95 (readable in the debug overlay)
@@ -700,8 +741,9 @@ E is the shareable artifact, F is breadth).
       frame hashes
 - [x] Zero regression: the suite stays green — 2403 tests across 70 suites as
       of July 29, 2026, with workspace-viz at 97.37% statement coverage
-- [ ] Zero cost when unused: plain `splash` loads no watcher code and shows
-      no extra pattern slot
+- [x] Plain `splash` shows no workspace pattern slot
+- [ ] Zero watcher cost when unused: once Phase B exists, plain `splash` loads
+      no watcher module and creates no watcher resources
 
 ---
 

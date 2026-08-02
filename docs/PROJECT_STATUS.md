@@ -5,12 +5,12 @@ status: active
 
 # Project Status — ascii-splash
 
-**Last updated:** July 29, 2026
+**Last updated:** August 1, 2026
 
 ## Current Status
 
-- **Latest release:** v0.6.0, “Solid Ground” — July 22, 2026
-- **Previous release:** v0.5.0, “Shareable Scenes” — May 11, 2026
+- **Latest release:** v0.6.1, “Workspace Legibility” — August 1, 2026
+- **Previous release:** v0.6.0, “Solid Ground” — July 22, 2026
 - **Current feature:** workspace visualization via `splash watch`
 - **Workspace Phase A:** model, radial layout, camera, fixture parser, static
   renderer, CLI fixture mode, and unit/lifecycle coverage complete; the 80×24
@@ -104,6 +104,16 @@ audit reports 23 devDependency-only advisories (see above), which the runtime
 gate excludes by design.
 
 ## Release History
+
+### v0.6.1 — Workspace Legibility
+
+- Made the Phase A radial view legible at the visual-gate size with directed
+  edge glyphs, bounding-box framing, collision-aware labels, and configurable
+  horizontal stretch.
+- Stabilized the SymbolRenderer performance regression test and updated runtime
+  and development dependencies.
+- Reconciled active planning with the current runtime and documented the Phase B
+  contracts that must be locked after the visual acceptance verdict.
 
 ### v0.6.0 — Solid Ground
 

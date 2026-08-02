@@ -5,7 +5,7 @@ status: reference
 
 # Documentation Index
 
-> **📦 Released: v0.5.0 — Shareable Scenes** ✅
+> **📦 Released: v0.6.1 — Workspace Legibility** ✅
 > **🚧 Active: workspace visualization Phase A visual-quality gate**
 >
 > 23 procedural patterns, 138 procedural presets, 18 photo presets, seeded share
@@ -211,5 +211,5 @@ npm run test:coverage  # Coverage report
 
 ---
 
-**Last Updated**: July 11, 2026 (v0.5.0 released; workspace Phase A tested)
+**Last Updated**: August 1, 2026 (v0.6.1 released; workspace acceptance gate pending)
 **Organization Status**: ✅ Consolidated, Reorganized, and Ready

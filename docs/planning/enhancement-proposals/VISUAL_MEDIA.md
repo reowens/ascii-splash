@@ -1,6 +1,6 @@
 # Visual Enhancement Plan - Demo GIFs for README
 
-**Status**: Ready to Execute  
+**Status**: Implemented November 2025; retained as historical process notes
 **Created**: November 4, 2025  
 **Target Version**: v0.1.4  
 **Estimated Time**: 2.5-3 hours
@@ -11,7 +11,8 @@
 
 Add visual demonstrations to README.md to showcase ascii-splash's patterns and capabilities. Currently the README is text-only (545 lines) with no visual media.
 
-**Goals**:
+**Original goals**:
+
 - Showcase 7 priority patterns with animated GIFs
 - Keep total file size <2.5MB (optimized)
 - Maintain fast README load times
@@ -36,6 +37,7 @@ brew install gifsicle
 ```
 
 **Verification**:
+
 ```bash
 asciinema --version   # Should show 2.x+
 agg --version         # Should show version info
@@ -59,6 +61,7 @@ mkdir -p recordings/optimized  # Final optimized GIFs
 ### 2.1 Recording Configuration
 
 **Optimal settings**:
+
 - **Terminal size**: 80×24 (standard, compatible)
 - **Duration**: 8-10 seconds per pattern
 - **Theme**: Ocean (default, visually appealing)
@@ -68,15 +71,15 @@ mkdir -p recordings/optimized  # Final optimized GIFs
 
 Record in this order:
 
-| # | Pattern | Command | Duration | Notes |
-|---|---------|---------|----------|-------|
-| 1 | Starfield | `1` | 10s | Hero pattern, show depth/motion |
-| 2 | Matrix | `2` | 10s | Iconic, recognizable |
-| 3 | Fireworks | `n` (then `1`) | 10s | Capture 2-3 explosions |
-| 4 | Lightning | Navigate to pattern | 8s | Show branching |
-| 5 | Plasma | `5` | 10s | Color interpolation demo |
-| 6 | Wave | `3` | 10s | Smooth animation |
-| 7 | DNA | Navigate to pattern | 10s | Unique helix rotation |
+| #   | Pattern   | Command             | Duration | Notes                           |
+| --- | --------- | ------------------- | -------- | ------------------------------- |
+| 1   | Starfield | `1`                 | 10s      | Hero pattern, show depth/motion |
+| 2   | Matrix    | `2`                 | 10s      | Iconic, recognizable            |
+| 3   | Fireworks | `n` (then `1`)      | 10s      | Capture 2-3 explosions          |
+| 4   | Lightning | Navigate to pattern | 8s       | Show branching                  |
+| 5   | Plasma    | `5`                 | 10s      | Color interpolation demo        |
+| 6   | Wave      | `3`                 | 10s      | Smooth animation                |
+| 7   | DNA       | Navigate to pattern | 10s      | Unique helix rotation           |
 
 ### 2.3 Recording Script Template
 
@@ -125,6 +128,7 @@ echo "All recordings complete!"
 ### 3.1 Convert with agg
 
 **Optimal agg settings**:
+
 ```bash
 agg \
   --fps 30 \                      # 30 FPS for smooth playback
@@ -151,14 +155,14 @@ mkdir -p "$GIF_DIR"
 for cast in "$RAW_DIR"/*.cast; do
   name=$(basename "$cast" .cast)
   echo "Converting $name..."
-  
+
   agg \
     --fps 30 \
     --speed 1.0 \
     --font-size 14 \
     "$cast" \
     "$GIF_DIR/${name}.gif"
-  
+
   echo "✓ $name converted"
 done
 
@@ -199,18 +203,18 @@ mkdir -p "$OPT_DIR"
 for gif in "$GIF_DIR"/*.gif; do
   name=$(basename "$gif")
   echo "Optimizing $name..."
-  
+
   gifsicle \
     --optimize=3 \
     --lossy=80 \
     --colors 256 \
     "$gif" \
     -o "$OPT_DIR/$name"
-  
+
   original=$(stat -f%z "$gif")
   optimized=$(stat -f%z "$OPT_DIR/$name")
   reduction=$(echo "scale=1; 100 - ($optimized * 100 / $original)" | bc)
-  
+
   echo "✓ $name optimized (${reduction}% reduction)"
 done
 
@@ -346,6 +350,7 @@ du -sh media/demos/
 ### 6.3 README Rendering Tests
 
 **Test platforms**:
+
 1. **GitHub**: View README on github.com
 2. **npm**: Check npmjs.com package page
 3. **Local**: Render with markdown viewer
@@ -371,15 +376,18 @@ curl -w "@curl-format.txt" -o /dev/null -s \
 ## [0.1.4] - 2025-11-04
 
 ### Added
+
 - Visual demonstrations in README (7 pattern GIFs)
 - Recording scripts in `scripts/` directory
 - `media/demos/` directory with optimized GIFs
 
 ### Changed
+
 - README: Added "Visual Preview" section
 - README: Improved visual appeal and engagement
 
 ### Technical
+
 - Total media size: ~2.0MB (optimized)
 - GIF format: 80×24, 30 FPS, optimized with gifsicle
 ```
@@ -388,17 +396,19 @@ curl -w "@curl-format.txt" -o /dev/null -s \
 
 Create `docs/RECORDING_GUIDE.md`:
 
-```markdown
+````markdown
 # Recording Guide - Creating Pattern Demos
 
 Instructions for recording, converting, and optimizing pattern demonstrations.
 
 ## Prerequisites
+
 - asciinema, agg, gifsicle installed
 - Terminal size: 80×24
 - Built project: `npm run build`
 
 ## Quick Start
+
 ```bash
 # Record all patterns
 ./scripts/record-patterns.sh
@@ -409,9 +419,11 @@ Instructions for recording, converting, and optimizing pattern demonstrations.
 # Optimize
 ./scripts/optimize-gifs.sh
 ```
+````
 
 [Rest of guide...]
-```
+
+````
 
 ### 7.3 Commit Changes
 
@@ -421,7 +433,7 @@ git add scripts/record-patterns.sh scripts/convert-gifs.sh scripts/optimize-gifs
 git add README.md CHANGELOG.md
 git add docs/RECORDING_GUIDE.md docs/VISUAL_ENHANCEMENT_PLAN.md
 git commit -m "feat: add visual demonstrations to README (7 pattern GIFs)"
-```
+````
 
 ---
 
@@ -429,25 +441,27 @@ git commit -m "feat: add visual demonstrations to README (7 pattern GIFs)"
 
 ### File Size Breakdown (Estimated)
 
-| Pattern | Raw GIF | Optimized | Reduction |
-|---------|---------|-----------|-----------|
-| Starfield | 450KB | 280KB | 38% |
-| Matrix | 380KB | 220KB | 42% |
-| Fireworks | 520KB | 320KB | 38% |
-| Lightning | 410KB | 250KB | 39% |
-| Plasma | 480KB | 300KB | 38% |
-| Wave | 350KB | 200KB | 43% |
-| DNA | 420KB | 260KB | 38% |
-| **Total** | **3.01MB** | **1.83MB** | **39%** |
+| Pattern   | Raw GIF    | Optimized  | Reduction |
+| --------- | ---------- | ---------- | --------- |
+| Starfield | 450KB      | 280KB      | 38%       |
+| Matrix    | 380KB      | 220KB      | 42%       |
+| Fireworks | 520KB      | 320KB      | 38%       |
+| Lightning | 410KB      | 250KB      | 39%       |
+| Plasma    | 480KB      | 300KB      | 38%       |
+| Wave      | 350KB      | 200KB      | 43%       |
+| DNA       | 420KB      | 260KB      | 38%       |
+| **Total** | **3.01MB** | **1.83MB** | **39%**   |
 
 ### README Impact
 
 **Before**:
+
 - 545 lines, text-only
 - No visual demonstrations
 - Requires installation to preview
 
 **After**:
+
 - ~650 lines (19% increase)
 - 7 animated GIF demonstrations
 - Visual preview before installation
@@ -466,16 +480,19 @@ git commit -m "feat: add visual demonstrations to README (7 pattern GIFs)"
 ## Alternative Approaches Considered
 
 ### Why Not SVG?
+
 - ❌ Limited browser support for animated SVG
 - ❌ Larger file sizes for complex animations
 - ✅ GIF: Universal support, predictable rendering
 
 ### Why Not Video (MP4)?
+
 - ❌ GitHub README doesn't support `<video>` tags
 - ❌ Requires external hosting
 - ✅ GIF: Native markdown support
 
 ### Why Not External Hosting (YouTube)?
+
 - ❌ Requires navigation away from README
 - ❌ Dependent on external service
 - ✅ GIF: Embedded, self-contained
@@ -530,6 +547,7 @@ git push origin main
 ## Quick Reference
 
 ### Recording Command
+
 ```bash
 asciinema rec recordings/raw/PATTERN.cast \
   --cols 80 --rows 24 \
@@ -538,6 +556,7 @@ asciinema rec recordings/raw/PATTERN.cast \
 ```
 
 ### Conversion Command
+
 ```bash
 agg --fps 30 --speed 1.0 --font-size 14 \
   recordings/raw/PATTERN.cast \
@@ -545,6 +564,7 @@ agg --fps 30 --speed 1.0 --font-size 14 \
 ```
 
 ### Optimization Command
+
 ```bash
 gifsicle --optimize=3 --lossy=80 --colors 256 \
   recordings/gifs/PATTERN.gif \
@@ -553,7 +573,7 @@ gifsicle --optimize=3 --lossy=80 --colors 256 \
 
 ---
 
-**Status**: ✅ Plan ready for execution  
-**Next Step**: Phase 1 - Install tools and set up directories  
-**Estimated Completion**: 2.5-3 hours from start
-
+**Status**: ✅ Implemented — seven GIFs and the README preview are present
+**Audit note (August 1, 2026)**: the current GIFs total about 4.8 MB, so the
+original <2.5 MB optimization target was not met. Re-optimization is optional
+follow-up work, not an unimplemented feature phase.

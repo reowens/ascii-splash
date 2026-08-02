@@ -14,7 +14,7 @@
 
 **ascii-splash** is a lightweight terminal ASCII animation application that displays interactive animated patterns in a terminal window. Designed for IDE workspaces as an ambient visual effect.
 
-**Key Stats** (v0.6.0 plus the workspace-viz Phase A legibility pass, verified July 29, 2026):
+**Key Stats** (v0.6.1, verified August 1, 2026):
 
 - **23 interactive procedural patterns** with full theme support (including 5 scene-based patterns)
 - **+ optional `PhotoPattern`** (24th slot, loaded only when `--photo <path>` is supplied) with **18 photo presets** across half-block / braille / symbol render modes
@@ -325,8 +325,8 @@ interface Theme {
 
 ## Current Status (AI Awareness)
 
-**Released**: v0.6.0 — "Solid Ground" ✅ **STABLE RELEASE** (2026-07-22, tag `v0.6.0`, npm via OIDC trusted publishing). M0–M8 remediation, `RuntimeController` as the single scene-state owner, enforced release gates, workspace-viz Phase A, legacy primitives removed.
-**Previous**: v0.5.0 — "Shareable Scenes" (2026-05-11, tag `v0.5.0`). Seeded PRNG + 12-char Crockford base32 share codes (`splash share` / `splash play <code>` / in-app `Shift+S`). Every pattern on injected `Random` (zero `Math.random()` in `src/patterns/`), encoder/decoder with version-prefix + 13-bit FNV-1a config fingerprint, determinism suite with byte-for-byte replay canaries. See [docs/planning/v0.5.0-ROADMAP.md](docs/planning/v0.5.0-ROADMAP.md).
+**Released**: v0.6.1 — "Workspace Legibility" ✅ **STABLE RELEASE** (2026-08-01, tag `v0.6.1`, npm via OIDC trusted publishing). Workspace-viz Phase A edge glyphs, bounding-box framing, collision-aware labels, horizontal stretch, dependency updates, and a reconciled Phase B readiness plan.
+**Previous**: v0.6.0 — "Solid Ground" (2026-07-22, tag `v0.6.0`). M0–M8 remediation, `RuntimeController` as the single scene-state owner, enforced release gates, workspace-viz Phase A foundation, and legacy primitive removal.
 **Earlier**: v0.4.0 — "Photos in the Terminal" (2026-05-10)
 **In progress**: workspace-viz ("`splash watch`") **Phase A — model + static render**, source and comprehensive unit/lifecycle coverage landed on `main`, plus the 80×24 legibility pass. The gate itself — a subjective real-terminal sign-off — is the one thing still open before Phase B live watching begins. Proposal: [docs/planning/enhancement-proposals/WORKSPACE_VIZ.md](docs/planning/enhancement-proposals/WORKSPACE_VIZ.md). Shipped so far:
 

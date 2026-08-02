@@ -5,7 +5,7 @@ All notable changes to ascii-splash will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.1] - 2026-08-01
 
 Workspace-viz Phase A legibility work, ahead of the subjective 80×24 visual
 gate, plus the dependency and CI cleanup that unblocked a green `main`.
@@ -28,6 +28,11 @@ gate, plus the dependency and CI cleanup that unblocked a green `main`.
 
 ### Changed
 
+- **Workspace-viz planning is reconciled with the shipped runtime.** The Phase A
+  gate now records that a real 80×24 terminal supplies an 80×23 pattern viewport,
+  distinguishes the synthetic fixture from live repository scanning, and adds
+  the clock, event-history, normalizer, startup-race, path/ignore, cleanup, and
+  file-cap contracts that must be locked before Phase B watcher implementation.
 - **Workspace edges draw as directed line glyphs** (`─ │ ╱ ╲`) chosen from each
   Bresenham segment's neighbours, instead of `·`. `·` previously served as both
   connective tissue and the cold-file marker, leaving 157 of ~200 inked cells
@@ -1099,7 +1104,11 @@ Built with `terminal-kit` for terminal control and inspired by classic terminal 
 - Performance optimizations
 - Extended terminal emulator support
 
-[Unreleased]: https://github.com/reowens/ascii-splash/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/reowens/ascii-splash/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/reowens/ascii-splash/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/reowens/ascii-splash/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/reowens/ascii-splash/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/reowens/ascii-splash/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/reowens/ascii-splash/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/reowens/ascii-splash/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/reowens/ascii-splash/compare/v0.1.5...v0.2.0
